@@ -45,7 +45,7 @@ class Users implements RequestHandlerInterface
             'outbox' => $profile . '/outbox',
             'preferredUsername' => $info->preferredUsername,
             'name' => $info->username,
-        ])->withHeader('Content-Type', 'application/activity+json');
+        ], headers: ['Content-Type' => 'application/activity+json']);
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface

@@ -70,7 +70,7 @@ class WebFinger implements RequestHandlerInterface
                     'href' => $profile
                 ]
             ]
-        ])->withHeader('Content-Type', 'application/jrd+json');
+        ], headers: ['Content-Type' => 'application/jrd+json']);
     }
 
     /**
