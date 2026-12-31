@@ -88,6 +88,7 @@ trait VerifiesHttpSignatures
             } else {
                 // Remote actor
                 $client = self::$mockClient ?? new Client();
+                /** @psalm-suppress TaintedSSRF Test-only lookup of the remote key ID supplied by the actor. */
                 $response = $client->get($keyId, [
                     'headers' => [
                         'Accept' =>

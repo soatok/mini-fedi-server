@@ -42,6 +42,7 @@ class FediServerConfig
         return $this->db;
     }
 
+    /** @api */
     public function router(): Router
     {
         if (is_null($this->router)) {

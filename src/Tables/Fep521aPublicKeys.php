@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace Soatok\MiniFedi\Tables;
 
-use ReturnTypeWillChange;
+use Override;
 use Soatok\MiniFedi\Exceptions\ConfigException;
 use Soatok\MiniFedi\Exceptions\TableException;
 use Soatok\MiniFedi\Table;
@@ -30,7 +30,7 @@ class Fep521aPublicKeys extends Table
         }
     }
 
-    #[ReturnTypeWillChange]
+    #[Override]
     public function newRecord(?TableRecordInterface $parent = null): Fep521aPKRecord
     {
         if (!($parent instanceof ActorRecord)) {

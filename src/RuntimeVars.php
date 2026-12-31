@@ -20,6 +20,7 @@ class RuntimeVars
         return $self;
     }
 
+    /** @api */
     public function toJson(): string
     {
         return json_encode([

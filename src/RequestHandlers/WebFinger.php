@@ -87,6 +87,7 @@ class WebFinger implements RequestHandlerInterface
                 ->getLatestBundle()
                 ->getFilePath()
         ]);
+        /** @psalm-suppress TaintedSSRF Test-only lookup of the requested WebFinger domain. */
         $response = $http->get($url);
         if ($response->getStatusCode() !== 200) {
             throw new NetworkException('Could not connect to ' . $domain);

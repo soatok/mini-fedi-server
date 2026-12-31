@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace Soatok\MiniFedi\Tables;
 
 use Override;
-use ReturnTypeWillChange;
 use Soatok\MiniFedi\Exceptions\TableException;
 use Soatok\MiniFedi\Table;
 use Soatok\MiniFedi\TableRecordInterface;
@@ -73,7 +72,6 @@ class Actors extends Table
     }
 
     #[Override]
-    #[ReturnTypeWillChange]
     public function newRecord(?TableRecordInterface $parent = null): ActorRecord
     {
         if (!is_null($parent)) {

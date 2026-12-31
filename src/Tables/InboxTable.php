@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace Soatok\MiniFedi\Tables;
 
-use ReturnTypeWillChange;
+use Override;
 use Soatok\MiniFedi\Table;
 use Soatok\MiniFedi\TableRecordInterface;
 use Soatok\MiniFedi\Tables\Records\{
@@ -33,7 +33,7 @@ class InboxTable extends Table
         }
     }
 
-    #[ReturnTypeWillChange]
+    #[Override]
     public function newRecord(?TableRecordInterface $parent = null): InboxRecord
     {
         if (!($parent instanceof ActorRecord)) {
