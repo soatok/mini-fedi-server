@@ -29,19 +29,12 @@ trait ActivityPubTrait
     ): ResponseInterface {
         // Fetch the actor
         $actors = new Actors();
-        /** @var array<string, string> $vars */
-        $vars = $request->getAttribute('vars', []);
-        $username = $vars['username'] ?? '';
-        if (empty($username)) {
+        $username = $request->getAttribute('username');
+        if (!is_string($username) || $username === '') {
             return $this->error('No username provided');
         }
-        $actor = $actors->getActorInfo($username);
-        if (!$actor->hasPrimaryKey()) {
-            // Did you forget to save()?s
-            return $this->error('No primary key on this record???', 400);
-        }
-        // Handle the request:
         try {
+            $actor = $actors->getActorInfo($username);
             if ($table->accept($request, $actor)) {
                 return $this->json(['message' => 'Accepted'], 202);
             }
@@ -55,10 +48,8 @@ trait ActivityPubTrait
 
     protected function handleGetRequest(ServerRequestInterface $request): ResponseInterface
     {
-        /** @var array<string, string> $vars */
-        $vars = $request->getAttribute('vars');
-        $username = $vars['username'] ?? '';
-        if (empty($username)) {
+        $username = $request->getAttribute('username');
+        if (!is_string($username) || $username === '') {
             return $this->error('No username provided', 400);
         }
 
@@ -66,7 +57,7 @@ trait ActivityPubTrait
         // This is not part of the core task, but it should return a valid response.
         return $this->json([
             '@context' => 'https://www.w3.org/ns/activitystreams',
-            'id' => "https://{$request->getUri()->getHost()}/users/{$username}/inbox",
+            'id' => (string) $request->getUri()->withQuery('')->withFragment(''),
             'type' => 'OrderedCollection',
             'totalItems' => 0,
             'orderedItems' => [],

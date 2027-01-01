@@ -2,10 +2,7 @@
 declare(strict_types=1);
 namespace Soatok\MiniFedi\Traits;
 
-use FediE2EE\PKD\Crypto\Exceptions\{
-    HttpSignatureException,
-    NotImplementedException
-};
+use Exception;
 use FediE2EE\PKD\Crypto\{
     HttpSignature,
     PublicKey
@@ -44,9 +41,7 @@ trait VerifiesHttpSignatures
 
     /**
      * @throws ConfigException
-     * @throws HttpSignatureException
      * @throws InvalidRequestException
-     * @throws NotImplementedException
      * @throws SodiumException
      * @throws TableException
      */
@@ -70,7 +65,7 @@ trait VerifiesHttpSignatures
             if (!is_array($decoded)) {
                 throw new InvalidRequestException('Invalid JSON');
             }
-            if (empty($decoded['actor'])) {
+            if (!is_string($decoded['actor'] ?? null) || $decoded['actor'] === '') {
                 throw new InvalidRequestException('No actor property in request body');
             }
             $keyId = $decoded['actor'];
@@ -86,8 +81,10 @@ trait VerifiesHttpSignatures
                 $pkTable = new Fep521aPublicKeys($this->db);
                 $publicKey = $pkTable->getPublicKey($actor, $keyId)->toCryptoKey();
             } else {
-                // Remote actor
-                $client = self::$mockClient ?? new Client();
+                $client = self::$mockClient;
+                if (is_null($client)) {
+                    throw new InvalidRequestException('Remote key lookup is disabled');
+                }
                 /** @psalm-suppress TaintedSSRF Test-only lookup of the remote key ID supplied by the actor. */
                 $response = $client->get($keyId, [
                     'headers' => [
@@ -112,7 +109,13 @@ trait VerifiesHttpSignatures
 
         // 3. Verify the signature.
         $httpSig = new HttpSignature();
-        if (!$httpSig->verify($publicKey, $request)) {
+        $required = ['@method', '@path', 'host', 'content-type'];
+        try {
+            $valid = $httpSig->verifyBody($publicKey, $request, $required);
+        } catch (Exception $ex) {
+            throw new InvalidRequestException('Invalid HTTP signature', 0, $ex);
+        }
+        if (!$valid) {
             throw new InvalidRequestException('Invalid HTTP signature');
         }
 

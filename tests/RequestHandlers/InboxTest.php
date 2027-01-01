@@ -8,6 +8,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Utils;
 use Laminas\Diactoros\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +26,7 @@ class InboxTest extends TestCase
     {
         $orchestration = new Orchestration();
         $actorsTable = new Actors($orchestration->getDb());
-        $handler = new Inbox();
+        $router = require MINIFEDI_BASE_DIR . '/config/routes.php';
         $signer = new HttpSignature();
 
         $orchestration->stash();
@@ -46,11 +47,15 @@ class InboxTest extends TestCase
 
         // Create signed request
         $request = new ServerRequest([], [], $uri, 'POST', $fp);
-        $request = $request->withAttribute('vars', ['username' => $actor->username]);
+        $request = $request->withHeader('Content-Type', 'application/activity+json')
+            ->withHeader(
+                'Content-Digest',
+                'sha-256=:' . base64_encode(hash('sha256', $body, true)) . ':'
+            );
         $signed = $signer->sign(
             $sk,
             $request,
-            ['@method', '@path', 'host'],
+            ['@method', '@path', 'host', 'content-type', 'content-digest'],
             'https://minifedi.localhost/users/' . urlencode($actor->username) . '#main-key'
         );
 
@@ -58,8 +63,18 @@ class InboxTest extends TestCase
             throw new TypeError('Unexpected return type');
         }
         try {
-            $response = $handler->handle($signed);
+            $response = $router->dispatch(new ServerRequest([], [], $uri, 'GET'));
+            $this->assertSame(200, $response->getStatusCode());
+            $this->assertSame($uri, json_decode((string) $response->getBody(), true)['id']);
+
+            $response = $router->dispatch($signed);
             $this->assertSame(202, $response->getStatusCode(), 'Inbox post failed');
+
+            $changed = $signed->withBody(Utils::streamFor('{}'));
+            $this->assertSame(400, $router->dispatch($changed)->getStatusCode());
+            $invalid = $signed->withHeader('Signature', 'sig1=:AA==:');
+            $this->assertSame(400, $router->dispatch($invalid)->getStatusCode());
+            $this->assertSame([$body], $orchestration->getDb()->col('SELECT message FROM minifedi_inbox'));
         } finally {
             InboxTable::clearMockClient();
             $orchestration->flushAndUnstash();
@@ -105,11 +120,13 @@ class InboxTest extends TestCase
 
         // Create signed request
         $request = new ServerRequest([], [], $uri, 'POST', $fp);
-        $request = $request->withAttribute('vars', ['username' => $actor->username]);
+        $request = $request->withAttribute('username', $actor->username)
+            ->withHeader('Content-Type', 'application/activity+json')
+            ->withHeader('Content-Digest', 'sha-256=:' . base64_encode(hash('sha256', $body, true)) . ':');
         $signed = $signer->sign(
             $sk,
             $request,
-            ['@method', '@path', 'host']
+            ['@method', '@path', 'host', 'content-type', 'content-digest']
         );
 
         if (!($signed instanceof ServerRequestInterface)) {
@@ -119,6 +136,7 @@ class InboxTest extends TestCase
             $response = $handler->handle($signed);
             $this->assertSame(202, $response->getStatusCode(), 'Inbox post failed');
         } finally {
+            InboxTable::clearMockClient();
             $orchestration->flushAndUnstash();
         }
     }
@@ -157,11 +175,13 @@ class InboxTest extends TestCase
 
         // Create signed request
         $request = new ServerRequest([], [], $uri, 'POST', $fp);
-        $request = $request->withAttribute('vars', ['username' => $actor->username]);
+        $request = $request->withAttribute('username', $actor->username)
+            ->withHeader('Content-Type', 'application/activity+json')
+            ->withHeader('Content-Digest', 'sha-256=:' . base64_encode(hash('sha256', $body, true)) . ':');
         $signed = $signer->sign(
             $sk,
             $request,
-            ['@method', '@path', 'host'],
+            ['@method', '@path', 'host', 'content-type', 'content-digest'],
             'https://remote.example.com/actor#main-key'
         );
 
