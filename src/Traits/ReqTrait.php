@@ -14,6 +14,7 @@ use Soatok\MiniFedi\FediServerConfig;
 use Soatok\MiniFedi\Table;
 use Soatok\MiniFedi\Tables\Actors;
 use TypeError;
+use function base64_encode, hash;
 
 trait ReqTrait
 {
@@ -37,9 +38,16 @@ trait ReqTrait
     {
         $config = FediServerConfig::instance();
         $signer = new HttpSignature();
+        $body = (string) $response->getBody();
+        $response->getBody()->rewind();
+        $response = $response->withHeader(
+            'Content-Digest',
+            'sha-256=:' . base64_encode(hash('sha256', $body, true)) . ':'
+        );
         $response = $signer->sign(
             $config->serverSecretKey(),
-            $response
+            $response,
+            ['@status', 'content-type', 'content-digest']
         );
         if (!($response instanceof ResponseInterface)) {
             throw new TypeError('PKD Crypto did not return a response');
